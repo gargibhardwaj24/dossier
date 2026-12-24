@@ -13,6 +13,8 @@ import ScrollCurve from './ScrollCurve';
 import Contact from './Contact';
 import Footer from './Footer';
 import IntroLoader from './IntroLoader';
+import Winter from './winter/Winter';
+import SleighRun from './sleigh/SleighRun';
 import './IntroLoader.css';
 
 const prefersReducedMotion =
@@ -105,7 +107,9 @@ export default function App() {
           <Roles ref={studioRef} />
         </div>
         <FeaturedWorks />
+        <SleighRun />
         <Contact />
+        <Winter active={!showIntro} />
       </main>
       {/* Footer lives OUTSIDE .site-main on purpose: .site-main carries the
           intro `page-rise` transform, and any transformed ancestor silently

@@ -1,0 +1,78 @@
+/* Above the nav (50), below the scroll cue (60), menu (150) and modals (200). */
+.winter {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+}
+
+.winter-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.winter-hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #efe9d8;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+.winter-hint.is-visible {
+  opacity: 1;
+}
+
+html.is-over-snow,
+html.is-over-snow * {
+  cursor: grab !important;
+}
+html.is-rolling-snow,
+html.is-rolling-snow * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+/* Night falls behind the wordmark while it grows, so the firecrackers read. */
+.footer-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, #0b0716 0%, #1a0912 55%, #2c0a08 100%);
+  opacity: calc(var(--winter-night, 0) * 0.7);
+}
+
+/* ---------- headline bow ---------- */
+/* Two canvases showing one 3D ribbon, split at the plane of the letters: the
+   back half sits behind the headline text, the front half over it. Sized in em
+   and hung off the T of JUST, so it scales with the headline. */
+.bow-anchor {
+  position: relative;
+}
+.hero-bow {
+  position: absolute;
+  left: calc(50% - 1.75em);
+  top: 0;
+  width: 2.75em;
+  height: 1.6em;
+  max-width: none;
+  pointer-events: none;
+}
+.hero-bow-back {
+  z-index: -1;
+}
+.hero-bow-front {
+  z-index: 1;
+  filter: drop-shadow(0.02em 0.045em 0.035em rgba(20, 4, 8, 0.5));
+}

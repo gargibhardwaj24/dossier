@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import heroVdo from './assets/videos/hero_vdo.mp4';
+import HeroBow from './winter/HeroBow';
 import './Hero.css';
 
 const ROTATING_WORDS = ['PRESENCE', 'DESIGN', 'IDEAS', 'SYSTEMS', 'VISION'];
@@ -197,7 +198,7 @@ export default function Hero() {
         {/* <p className="hero-since">Since 2020</p> */}
 
         <h1 className="hero-headline">
-          NOT JUST<br />
+          NOT JUS<HeroBow>T</HeroBow><br />
           WEBSITES &mdash; <span className="curve-anchor">I</span><br />
           BUILD{' '}
           <button
