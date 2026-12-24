@@ -1,6 +1,6 @@
-<p align="center">
+<!-- <p align="center">
   <img src="./src/assets/signature.svg" width="300" alt="Gargi Bhardwaj Signature" />
-</p>
+</p> -->
 
 <h1 align="center">
   <code><b>D O S S I E R</b></code>
@@ -126,10 +126,6 @@ portfolio_final/
 
 ## ⚡ Setup & Installation
 
-> [!NOTE]
-> **Does this project need Node.js?**
->
-> **Yes.** Because this project is built on React 19 and Vite, **Node.js is required** as the runtime compiler. Node runs the local development environment, manages packaging dependencies, and compiles the codebase into lightweight optimized production files.
 
 ### 1. Prerequisites
 Ensure you have [Node.js](https://nodejs.org/) installed (version `18.x` or higher is recommended).
@@ -190,4 +186,4 @@ npm --version
 </p>
 
 ---
-<p align="center">Made with 💜 and Math by Gargi Bhardwaj</p>
+<p align="center">Made with <3 and Math by Gargi Bhardwaj</p>
