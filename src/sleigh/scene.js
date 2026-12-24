@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import * as models from './models';
-import { groundAt, TEAM, VIEW_H } from './rules';
+import { groundAt, TEAM } from './rules';
 
 // Draws the game. Reads the rules' state every frame and never changes it.
 
 const FOV = 28;
+const SKY = 9.1; // from the snow to the top edge: room to fly as high as you can
 const MIN_WIDTH = 15.5; // tall screens zoom out until this much track fits
 
 // Depth of field: everything behind the track lives on its own layer, drawn
@@ -196,7 +197,7 @@ export default class SleighScene {
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.03;
     const c = this.key.shadow.camera;
-    Object.assign(c, { left: -12.5, right: 12.5, top: 8.5, bottom: -7, near: 1, far: 46 });
+    Object.assign(c, { left: -14, right: 14, top: 8.5, bottom: -7, near: 1, far: 46 });
     c.updateProjectionMatrix();
     this.back = new THREE.DirectionalLight('#ffffff', 1.1);
     this.scene.add(this.hemi, this.key, this.key.target, this.back, this.back.target);
@@ -406,7 +407,7 @@ export default class SleighScene {
     this.pines = this.instanced(models.pine(), 120);
     this.pineSpots = Array.from({ length: 120 }, (_, i) => {
       const z = -5 - 33 * (i / 120) ** 1.35;
-      return { z, half: 12 + -z * 0.62, x: null, size: rand(1.5, 3.1) + (-z > 14 ? 1 : 0), turn: rand(0, 6) };
+      return { z, half: 14 - z * 0.66, x: null, size: rand(1.5, 3.1) + (-z > 14 ? 1 : 0), turn: rand(0, 6) };
     });
     // cottages back in the trees, so the lights in the valley feel lived in
     const home = models.cottage();
@@ -544,14 +545,17 @@ export default class SleighScene {
     this.scene.add(this.snowfall);
   }
 
-  /** @returns half the width of track on screen, which the rules need to know */
-  resize(w, h, pixelRatio) {
+  /**
+   * `foot` is the share of the picture below the track, where the controls stand.
+   * @returns half the width of track on screen, which the rules need to know
+   */
+  resize(w, h, pixelRatio, foot) {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(w, h, false);
     const aspect = w / h;
-    this.viewH = Math.max(VIEW_H, MIN_WIDTH / aspect);
+    this.viewH = Math.max(SKY / (1 - foot), MIN_WIDTH / aspect);
     this.camera.aspect = aspect;
-    this.middle = 3.8 + (this.viewH - VIEW_H) * 0.12;
+    this.middle = this.viewH * (0.5 - foot);
     this.far = this.viewH / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     this.shared.uScale.value = (h * pixelRatio) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     this.dust.points.material.uniforms.uScale.value = this.shared.uScale.value;
@@ -945,11 +949,11 @@ export default class SleighScene {
     const jolt = calm ? 0 : this.shake * 0.22;
     const x = game.scroll;
     camera.position.set(x + Math.sin(t * 47) * jolt, 2.6 + this.camY + Math.cos(t * 53) * jolt, this.far);
-    camera.lookAt(x + Math.sin(t * 47) * jolt, this.middle + this.camY * 0.6, 0);
+    camera.lookAt(x + Math.sin(t * 47) * jolt, this.middle + this.camY * 0.8, 0);
     camera.fov = FOV + (calm ? 0 : this.boost * 1.6);
     camera.updateProjectionMatrix();
     this.shared.uCam.value.copy(camera.position);
-    const pitch = Math.atan2(this.middle - 2.6 - this.camY * 0.4, this.far);
+    const pitch = Math.atan2(this.middle - 2.6 - this.camY * 0.2, this.far);
     this.skyUniforms.uLine.value = -Math.tan(pitch) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) - 0.02;
 
     this.key.position.set(x - 5, 13, 11);

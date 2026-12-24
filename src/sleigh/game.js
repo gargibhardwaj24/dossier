@@ -8,13 +8,15 @@ const KEYS = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
 };
+const WAYS = ['up', 'down', 'left', 'right'];
 const SHARPNESS = [1.5, 1.25, 1, 0.8];
 
 /**
  * phases: demo (flies itself behind the start card) → playing ⇄ paused → over
- * @param {{ canvas: HTMLCanvasElement, box: HTMLElement, reduced: boolean, onPhase: Function, onHud: Function }} options
+ * `pad` is the drawing with the four round buttons, one child for each way.
+ * @param {{ canvas: HTMLCanvasElement, box: HTMLElement, pad: SVGElement, reduced: boolean, onPhase: Function, onHud: Function }} options
  */
-export function mountSleigh({ canvas, box, reduced, onPhase, onHud }) {
+export function mountSleigh({ canvas, box, pad, reduced, onPhase, onHud }) {
   const scene = new SleighScene(canvas);
   const sound = createSound();
   let game = new SleighGame({ demo: true });
@@ -28,12 +30,16 @@ export function mountSleigh({ canvas, box, reduced, onPhase, onHud }) {
   let slow = 0;
   const held = new Set();
   const stuck = new Set(); // still pressed from before a crash or pause
+  let thumb = {}; // ways held on the round buttons
 
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
-    game.halfW = scene.resize(w, h, Math.min(window.devicePixelRatio || 1, SHARPNESS[level]));
+    // the track runs above the controls, so they never hide an obstacle
+    const [b, r] = [box, pad].map((el) => el.getBoundingClientRect());
+    const foot = r.height && r.right <= b.right ? (b.bottom - r.top) / h + 0.02 : 0;
+    game.halfW = scene.resize(w, h, Math.min(window.devicePixelRatio || 1, SHARPNESS[level]), Math.max(0.12, Math.min(0.45, foot)));
     if (!raf) draw(0);
   }
   const draw = (dt) => scene.frame(game, dt, { calm: reduced });
@@ -42,6 +48,7 @@ export function mountSleigh({ canvas, box, reduced, onPhase, onHud }) {
     phase = to;
     for (const code of held) stuck.add(code);
     held.clear();
+    thumb = {};
     applyKeys();
     game.input.aim = null;
     onPhase(to, { score: game.score, distance: game.distance, gifts: game.gifts });
@@ -64,7 +71,7 @@ export function mountSleigh({ canvas, box, reduced, onPhase, onHud }) {
     const dt = Math.min(0.05, gap / 1000);
 
     if (phase === 'demo') {
-      game.autopilot();
+      if (!WAYS.some((way) => thumb[way])) game.autopilot();
       game.lives = LIVES;
       if (game.scroll > 6000) restart();
     }
@@ -118,8 +125,9 @@ export function mountSleigh({ canvas, box, reduced, onPhase, onHud }) {
 
   // ---------- keys ----------
   function applyKeys() {
-    for (const dir of ['up', 'down', 'left', 'right']) game.input[dir] = false;
+    for (const way of WAYS) game.input[way] = !!thumb[way];
     for (const code of held) game.input[KEYS[code]] = true;
+    for (const button of pad.children) button.classList.toggle('is-down', game.input[button.dataset.way]);
   }
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -192,6 +200,13 @@ export function mountSleigh({ canvas, box, reduced, onPhase, onHud }) {
       if (phase !== 'paused') return;
       sound.hold(false);
       setPhase('playing');
+    },
+    /** From the round buttons. Before the first Play they already nudge Santa about. */
+    steer(ways) {
+      if (phase !== 'playing' && phase !== 'demo') return;
+      thumb = ways;
+      game.input.aim = null;
+      applyKeys();
     },
     setSound: (on) => sound.set(on),
     dispose() {

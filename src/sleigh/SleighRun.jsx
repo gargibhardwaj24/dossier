@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WINTER } from '../winter/config';
+import { PixelIcon, PlayCross, SteerPad } from './Controls';
 import SleighTitle from './SleighTitle';
 import './sleigh.css';
 
@@ -21,32 +22,15 @@ const store = {
 };
 const number = (n) => n.toLocaleString('en-US');
 
-const Icon = ({ children }) => (
+const Present = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {children}
+    <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2 0-4.5-.6-4.5-2.5C7.5 3.2 8.6 3 9.3 3 11 3 12 5 12 7Zm0 0c2 0 4.5-.6 4.5-2.5C16.5 3.2 15.4 3 14.7 3 13 3 12 5 12 7Z" />
   </svg>
 );
 const Heart = ({ full }) => (
   <svg className={`sleigh-heart${full ? '' : ' is-lost'}`} viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
     <path d="M12 20.5C5 15.6 2.5 12 2.5 8.4 2.5 5.5 4.7 3.5 7.3 3.5c1.9 0 3.6 1 4.7 2.8 1.1-1.8 2.8-2.8 4.7-2.8 2.6 0 4.8 2 4.8 4.9 0 3.6-2.5 7.2-9.5 12.1Z" />
   </svg>
-);
-const Keys = ({ letters, label }) => (
-  <span className={`sleigh-keys ${letters ? 'is-letters' : 'is-arrows'}`} role="img" aria-label={label}>
-    {['up', 'left', 'down', 'right'].map((way, i) => (
-      <kbd key={way} className={`is-${way}`}>
-        {letters ? <span>{letters[i]}</span> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5 18.5 16h-13z" /></svg>}
-      </kbd>
-    ))}
-  </span>
-);
-const MainButton = ({ children, ...props }) => (
-  <button type="button" className="sleigh-main" {...props}>
-    <span className="sleigh-main-icon">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 6.8v10.4l8.4-5.2z" /></svg>
-    </span>
-    <span>{children}</span>
-  </button>
 );
 
 /** A little arcade break after the projects: Santa, his reindeer and a busy sky. */
@@ -55,7 +39,8 @@ export default function SleighRun() {
   const canvasRef = useRef(null);
   const scoreRef = useRef(null);
   const giftsRef = useRef(null);
-  const mainButton = useRef(null);
+  const crossRef = useRef(null);
+  const padRef = useRef(null);
   const game = useRef(null);
   const [phase, setPhase] = useState('loading');
   const [lives, setLives] = useState(3);
@@ -79,6 +64,7 @@ export default function SleighRun() {
           game.current = mountSleigh({
             canvas: canvasRef.current,
             box: boxRef.current,
+            pad: padRef.current,
             reduced,
             onPhase: (to, end) => {
               setPhase(to);
@@ -116,16 +102,23 @@ export default function SleighRun() {
     game.current?.setSound(sound);
   }, [sound, phase]);
 
-  // the snow layer runs at half speed during play and leaves the game the rest
+  // While someone plays, the page rests so the game gets the frames: its snow runs at
+  // half speed and its background video is hidden. After a crash it waits for the
+  // sleigh to come to a stop.
   useEffect(() => {
-    document.documentElement.classList.toggle('is-sleigh-playing', phase === 'playing');
-    return () => document.documentElement.classList.remove('is-sleigh-playing');
+    const { classList } = document.documentElement;
+    classList.toggle('is-sleigh-playing', phase === 'playing' || phase === 'over');
+    const stopped = phase === 'over' && setTimeout(() => classList.remove('is-sleigh-playing'), 2400);
+    return () => {
+      clearTimeout(stopped);
+      classList.remove('is-sleigh-playing');
+    };
   }, [phase]);
 
-  // Enter always does the obvious thing; while playing no button holds focus
+  // Enter always presses the cross, except while playing: then no button holds focus
   useEffect(() => {
     if (phase === 'playing') boxRef.current?.focus({ preventScroll: true });
-    if (phase === 'paused' || phase === 'over') mainButton.current?.focus({ preventScroll: true });
+    if (phase === 'paused' || phase === 'over') crossRef.current?.focus({ preventScroll: true });
   }, [phase]);
 
   const play = () => {
@@ -176,10 +169,16 @@ export default function SleighRun() {
 
   if (!WINTER.enabled) return null;
   const live = phase === 'playing' || phase === 'paused' || phase === 'over';
+  const [word, action] = { playing: ['PAUSE', 'Pause'], paused: ['PLAY', 'Keep going'], over: ['AGAIN', 'Play again'] }[phase] || ['PLAY', 'Play'];
+  const press = () => {
+    if (phase === 'playing') game.current?.pause();
+    else if (phase === 'paused') game.current?.resume();
+    else play();
+  };
   return (
     <section className="sleigh-section" id="sleigh-run" aria-label="Sleigh Run, a small game">
       <SleighTitle />
-      <p className="sleigh-lede">Santa&rsquo;s running late. Dodge what&rsquo;s in the way and grab the presents.</p>
+      <p className="sleigh-lede">Santa&rsquo;s running late. Dodge what&rsquo;s in the way and grab the presents. <span>Steer with the arrow keys or WASD.</span></p>
 
       <div className={`sleigh-frame is-${phase}${full ? ' is-full' : ''}${star ? ' is-star' : ''}`} ref={boxRef} tabIndex={-1}>
         <div className="sleigh-box">
@@ -194,25 +193,17 @@ export default function SleighRun() {
             <div className="sleigh-tally">
               <span className="sleigh-score" ref={scoreRef}>0</span>
               <span className="sleigh-gifts">
-                <Icon><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2 0-4.5-.6-4.5-2.5C7.5 3.2 8.6 3 9.3 3 11 3 12 5 12 7Zm0 0c2 0 4.5-.6 4.5-2.5C16.5 3.2 15.4 3 14.7 3 13 3 12 5 12 7Z" /></Icon>
+                <Present />
                 <span ref={giftsRef}>0</span>
               </span>
             </div>
           </div>
         )}
 
-        {phase === 'demo' && (
-          <div className="sleigh-start">
-            <Keys label="Steer with the arrow keys" />
-            <MainButton onClick={play}>Play</MainButton>
-            <Keys letters="WASD" label="or with W, A, S and D" />
-          </div>
-        )}
         {phase === 'playing' && !result && <p className="sleigh-touch">Drag anywhere to steer</p>}
         {phase === 'paused' && (
           <div className="sleigh-card">
             <p className="sleigh-title">Paused</p>
-            <MainButton ref={mainButton} onClick={() => game.current?.resume()}>Keep going</MainButton>
           </div>
         )}
         {phase === 'over' && result && (
@@ -224,23 +215,16 @@ export default function SleighRun() {
               <br />
               {result.record ? 'That’s your new best!' : `Your best: ${number(best)}`}
             </p>
-            <MainButton ref={mainButton} onClick={play}>Play again</MainButton>
           </div>
         )}
         {phase === 'failed' && <p className="sleigh-card sleigh-note">This game needs WebGL, which your browser has turned off.</p>}
 
+        <div className="sleigh-deck">
+          <PlayCross ref={crossRef} word={word} aria-label={action} onPress={press} />
+          <SteerPad ref={padRef} onSteer={(ways) => game.current?.steer(ways)} />
+        </div>
         {phase !== 'loading' && phase !== 'failed' && (
           <div className="sleigh-tools">
-            {(phase === 'playing' || phase === 'paused') && (
-              <button
-                type="button"
-                onClick={() => (phase === 'paused' ? game.current?.resume() : game.current?.pause())}
-                aria-label={phase === 'paused' ? 'Resume' : 'Pause'}
-                title={phase === 'paused' ? 'Resume (P)' : 'Pause (P)'}
-              >
-                <Icon>{phase === 'paused' ? <path d="M7 4.5v15l12-7.5z" /> : <path d="M8 5v14M16 5v14" />}</Icon>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -251,15 +235,10 @@ export default function SleighRun() {
               aria-label="Sound"
               title={sound ? 'Turn sound off' : 'Turn sound on'}
             >
-              <Icon>
-                <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
-                {sound ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="m16 9.5 5 5M21 9.5l-5 5" />}
-              </Icon>
+              <PixelIcon name={sound ? 'loud' : 'quiet'} />
             </button>
             <button type="button" onClick={toggleFull} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen (F)' : 'Full screen (F)'}>
-              <Icon>
-                {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
-              </Icon>
+              <PixelIcon name={full ? 'shrink' : 'expand'} />
             </button>
           </div>
         )}

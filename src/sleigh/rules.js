@@ -7,7 +7,6 @@
 // lead reindeer draws it, everyone behind follows it exactly. So if the lead
 // clears something, the rest of the team does too.
 
-export const VIEW_H = 10;
 export const CEILING = 7;
 export const LIVES = 3;
 export const STAR_TIME = 5.5;
@@ -455,6 +454,12 @@ export default class SleighGame {
     }
     this.grounded = this.y <= snow + 0.02;
     if (this.lead > this.path[this.path.length - 1].x) this.path.push({ x: this.lead, y: this.y });
+    // the ones behind come down as well, or the sleigh would be left hanging in the air
+    for (const p of this.path) p.y = Math.max(groundAt(p.x), p.y - 3.4 * dt);
+    const sleigh = this.along(TEAM[2].d);
+    const up = sleigh.y > groundAt(sleigh.x) + 0.04;
+    if (this.sleighUp && !up) this.events.push({ type: 'land', x: sleigh.x, y: sleigh.y, force: 5 });
+    this.sleighUp = up;
     this.moveThings(dt);
     // knock aside whatever is in the way, or the sleigh would come to rest inside it
     const team = this.spots();
