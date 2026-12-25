@@ -208,7 +208,7 @@ export function mountSleigh({ canvas, box, pad, reduced, onPhase, onHud }) {
       game.input.aim = null;
       applyKeys();
     },
-    setSound: (on) => sound.set(on),
+    setSound: sound.set,
     dispose() {
       sleep();
       watcher.disconnect();

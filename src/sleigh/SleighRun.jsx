@@ -155,8 +155,9 @@ export default function SleighRun() {
     }
     return () => document.documentElement.classList.remove('is-sleigh-full');
   }, [full]);
+  const live = phase === 'playing' || phase === 'paused' || phase === 'over';
   useEffect(() => {
-    if (phase !== 'playing' && phase !== 'paused' && phase !== 'over') return;
+    if (!live) return;
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.code === 'KeyF') toggleFull();
@@ -165,10 +166,9 @@ export default function SleighRun() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, toggleFull]);
+  }, [live, toggleFull]); // not `phase`: Esc also pauses, and would take this away before its turn
 
   if (!WINTER.enabled) return null;
-  const live = phase === 'playing' || phase === 'paused' || phase === 'over';
   const [word, action] = { playing: ['PAUSE', 'Pause'], paused: ['PLAY', 'Keep going'], over: ['AGAIN', 'Play again'] }[phase] || ['PLAY', 'Play'];
   const press = () => {
     if (phase === 'playing') game.current?.pause();
@@ -229,6 +229,7 @@ export default function SleighRun() {
               type="button"
               onClick={() => {
                 store.set('sleigh-sound', sound ? 'off' : 'on');
+                game.current?.setSound(!sound, true);
                 setSound(!sound);
               }}
               aria-pressed={sound}
