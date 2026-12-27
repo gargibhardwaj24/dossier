@@ -114,6 +114,24 @@
   object-fit: contain;
 }
 
+/* Second screenshot — holds, fades in over the first, holds, fades back.
+   Only runs while the slide is on screen. */
+.proj-slide .proj-photo2 {
+  opacity: 0;
+  animation: projCrossfade 12s ease-in-out infinite paused;
+}
+.proj-slide.is-in .proj-photo2 {
+  animation-play-state: running;
+}
+@keyframes projCrossfade {
+  0%, 42%  { opacity: 0; }
+  50%, 92% { opacity: 1; }
+  100%     { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proj-slide .proj-photo2 { animation: none; }
+}
+
 /* Darken the media on hover so the rising text reads clearly — a flat veil
    plus a stronger gradient scrim at the bottom for the text. */
 .proj-slide::before,
@@ -136,6 +154,15 @@
 .proj-slide:hover::after,
 .proj-slide:hover::before {
   opacity: 1;
+}
+
+/* App screenshots are full of their own text, so on hover they blur softly and
+   get a deeper scrim to keep the description readable. */
+.proj-slide--shot:hover img {
+  filter: blur(5px);
+}
+.proj-slide--shot::before {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 30%, rgba(0, 0, 0, 0.6) 62%, transparent);
 }
 
 /* Text box that rises up from the bottom on hover — no background.
@@ -217,12 +244,15 @@
   gap: 22px;
   margin-top: 4px;
 }
-.proj-links a {
+.proj-links a,
+.proj-status {
   font-family: 'Archivo', system-ui, sans-serif;
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #efe9d8;
+}
+.proj-links a {
   text-decoration: none;
   padding-bottom: 2px;
   border-bottom: 1px solid rgba(239, 233, 216, 0.35);

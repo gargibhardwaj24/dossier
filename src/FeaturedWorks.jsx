@@ -1,9 +1,10 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import VariableFontText from './VariableFontText';
 import cursorVid from './assets/creative.mp4';
-import hushMeet from './assets/hushMeet.mp4';
-import nanofacts from './assets/nanoFactz.png';
-import procrastinator from './assets/procrastinator.png';
+import nodexLibrary from './assets/nodexLibrary.webp';
+import nodexRoad from './assets/nodexRoad.webp';
+import powermesh from './assets/powermesh.webp';
+import sage from './assets/sage.webp';
 import './FeaturedWorks.css';
 
 const prefersReducedMotion =
@@ -12,6 +13,8 @@ const prefersReducedMotion =
 
 // Placeholder images via picsum.photos (swap these out for real project shots).
 // `span` controls layout: 'big' = full-width slide, 'half' = sits in a 2-up row.
+// `photo2` slowly crossfades over `photo`; `position` is the crop anchor.
+// `status` shows in place of links for work that isn't live yet.
 const PROJECTS = [
   {
     seed: 'aurora',
@@ -24,37 +27,38 @@ const PROJECTS = [
     repo: 'https://github.com/gargibhardwaj24/humanOS',
   },
   {
-    seed: 'procrastinator',
+    seed: 'powermesh',
     span: 'half',
-    photo: procrastinator,
-    fit: 'contain',
-    name: 'Procrastinator',
-    description: 'Procrastinator is an app that helps people beat procrastination, stay focused, and get things done.',
-    link: 'https://procrastinator-zeta.vercel.app/',
-    repo: 'https://github.com/gargibhardwaj24/Procrastinator',
+    photo: powermesh,
+    position: 'left top',
+    name: 'PowerMesh',
+    description: 'PowerMesh is a compute-sharing network that lets people lend spare hardware without handing over their machine. Every workload is signed, resource-limited, and approved before it runs.',
+    link: 'https://powermesh-gargi-demo.onrender.com/',
+    repo: 'https://github.com/kavya-jain14/POWERMESH',
   },
   {
-    seed: 'nanofacts',
+    seed: 'sage',
     span: 'half',
-    photo: nanofacts,
-    name: 'NanoFactz',
-    description: 'NanoFacts is a micro-learning platform that delivers short, engaging, and easy-to-digest facts, helping users learn something new in just a few seconds.',
-    link: 'https://nanofacts.vercel.app/',
-    repo: 'https://github.com/gargibhardwaj24/NanoFactz',
+    photo: sage,
+    name: 'Sage',
+    description: 'Sage is an AI calendar that plans your week around proven productivity methods, with an assistant that checks your schedule for conflicts and asks before it changes anything.',
+    link: 'https://sage-calendar.vercel.app/',
+    repo: 'https://github.com/gargibhardwaj24/Sage',
   },
   {
-    seed: 'verde',
+    seed: 'nodex',
     span: 'big',
-    video: hushMeet,
-    name: 'HushMeet',
-    description: 'HushMeet is an AI-powered communication tool that converts lip movements into real-time text and voice, making conversations, meetings, and communication accessible even in noisy environments',
-    // link: '#',
-    // repo: '#',
+    photo: nodexLibrary,
+    photo2: nodexRoad,
+    position: '28% top',
+    name: 'Nodex',
+    description: 'Nodex is a friendly computer science library that teaches every concept in seven ways: read it, play it, quiz it, flip it, practise it, see it move, and explore further.',
+    status: 'Coming soon',
   },
   { seed: 'ember', span: 'big' },
 ];
 
-function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, fit, name, description, link, repo, onExpand }) {
+function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, photo2, position, fit, name, description, link, repo, status, onExpand }) {
   // Bigger source for full-width slides, narrower for the 2-up row.
   const src =
     span === 'big'
@@ -98,7 +102,7 @@ function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, fit
     <article
       className={`proj-slide proj-slide--${span} proj-slide--from-${side}${
         fit === 'contain' ? ' proj-slide--contain' : ''
-      }`}
+      }${photo ? ' proj-slide--shot' : ''}`}
     >
       {video ? (
         <video
@@ -113,12 +117,25 @@ function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, fit
           onClick={openVideo}
         />
       ) : (
-        <img
-          src={photo || src}
-          alt={name || seed}
-          loading="lazy"
-          draggable="false"
-        />
+        <>
+          <img
+            src={photo || src}
+            alt={name || seed}
+            loading="lazy"
+            draggable="false"
+            style={{ objectPosition: position }}
+          />
+          {photo2 && (
+            <img
+              src={photo2}
+              alt=""
+              loading="lazy"
+              draggable="false"
+              className="proj-photo2"
+              style={{ objectPosition: position }}
+            />
+          )}
+        </>
       )}
 
       <div className="proj-info">
@@ -136,6 +153,7 @@ function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, fit
               GitHub ↗
             </a>
           )}
+          {status && <span className="proj-status">{status}</span>}
         </div>
       </div>
     </article>

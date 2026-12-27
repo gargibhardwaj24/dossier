@@ -84,11 +84,31 @@
   border-radius: 14px;
   background: linear-gradient(#141c4d, #414f9e 45%, #b184bb 68%, #e6e8ff 72%);
 }
-.is-full .sleigh-box {
+.is-full :is(.sleigh-box, .sleigh-card) {
   border-radius: 0;
 }
-html.is-sleigh-full .winter {
+/* the page's snow and background video: out of sight, and costly to draw */
+html.is-sleigh-full :is(.winter, .sb-root, .fvb-root) {
   visibility: hidden;
+}
+/* Drawing the page's background video behind the game costs a third of the frames.
+   While someone plays, plain dark in the same tone fades in over it, and once it is
+   covered it isn't drawn at all. */
+.sb-root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  visibility: visible; /* even when the video under it is hidden */
+  background: #2c150d;
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+}
+html.is-sleigh-playing .sb-root::after {
+  opacity: 1;
+}
+html.is-sleigh-playing :is(.sb-root, .fvb-root) {
+  visibility: hidden;
+  transition: visibility 0s 0.7s;
 }
 
 .sleigh-canvas {
@@ -105,7 +125,6 @@ html.is-sleigh-full .winter {
 }
 .is-playing .sleigh-canvas {
   touch-action: none;
-  cursor: none;
 }
 
 /* ---------- score and lives ---------- */
@@ -175,6 +194,7 @@ html.is-sleigh-full .winter {
 /* ---------- cards ---------- */
 .sleigh-card {
   position: absolute;
+  z-index: 1;
   inset: 0;
   border-radius: 14px;
   display: flex;
@@ -182,7 +202,7 @@ html.is-sleigh-full .winter {
   align-items: center;
   justify-content: center;
   gap: clamp(10px, 2.6cqh, 22px);
-  padding: 20px;
+  padding: 20px 20px calc(var(--low) + var(--d) * 3.1 + 12px); /* the controls stay lit underneath */
   text-align: center;
   color: #fffaf0;
   background: radial-gradient(ellipse at center, rgba(15, 17, 58, 0.62), rgba(15, 17, 58, 0.18) 75%);
@@ -201,10 +221,6 @@ html.is-sleigh-full .winter {
   font-size: clamp(26px, 5cqw, 56px);
   line-height: 1;
 }
-/* room for the ring that shows the button has the keyboard */
-.sleigh-card .sleigh-main {
-  margin-top: 14px;
-}
 .sleigh-final {
   font-size: clamp(48px, 10cqw, 128px);
   font-weight: 800;
@@ -217,85 +233,151 @@ html.is-sleigh-full .winter {
   line-height: 1.5;
 }
 
-/* ---------- buttons: cream enamel in a gold rim, on a lip they press into ---------- */
-.sleigh-main {
-  --lip: 6px;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.34em 1.15em 0.34em 0.36em;
-  border: 0;
-  border-radius: 999px;
-  overflow: hidden;
-  background: linear-gradient(#fffefa, #fbf2df 55%, #efdfc0);
-  color: #6d0b1f;
-  font: 800 clamp(20px, 2.2cqw, 30px) / 1 'Archivo', system-ui, sans-serif;
-  letter-spacing: -0.015em;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  box-shadow:
-    inset 0 2px 1px #fff,
-    inset 0 -2px 3px rgba(148, 104, 40, 0.28),
-    0 0 0 3px #edc56d,
-    0 0 0 4px #b98432,
-    0 var(--lip) 0 4px #8d5c1c,
-    0 calc(var(--lip) + 10px) 22px 2px rgba(28, 8, 30, 0.5);
-  transform: translateY(calc(var(--lip) * -0.5));
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+/* ---------- controls ----------
+   A red cross and four round buttons, standing on the snow under the track. The
+   game measures them and flies above, so they never cover an obstacle. */
+.sleigh-frame {
+  --d: clamp(42px, 7.8cqh, 96px); /* across one round button */
+  --low: clamp(10px, 2.8cqh, 36px); /* from the bottom edge to the controls */
+  --tool: clamp(42px, 5.6cqh, 60px); /* across the sound and full screen buttons */
+  --edge: clamp(12px, 1.7cqw, 28px);
+  --shelf: clamp(15px, 3.2cqh, 40px); /* from the bottom edge to those */
+  --cross: #c1122d;
+  --button: #dc3047;
+  --lit: #ff5163;
+  --side: #7d0a1f;
+  --ink: #fff8d9;
+  --shade: rgba(66, 44, 140, 0.3); /* on the snow */
 }
-/* a glint that crosses it on hover */
-.sleigh-main::after {
-  content: '';
+.sleigh-deck {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.95) 50%, transparent 62%);
-  transform: translateX(-110%);
-  pointer-events: none;
-}
-.sleigh-main-icon {
-  display: grid;
-  place-items: center;
-  width: 1.72em;
-  height: 1.72em;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 24%, #ff7d84, #dc1f3b 42%, #a30a26 88%);
-  box-shadow: inset 0 1px 1px rgba(255, 220, 215, 0.8), 0 1px 3px rgba(109, 11, 31, 0.5);
-}
-.sleigh-main-icon svg {
-  width: 1.2em;
-  height: 1.2em;
-  fill: #fffaf0;
-  stroke: #fffaf0;
-  stroke-width: 2.6;
-  stroke-linejoin: round;
-}
-.sleigh-main:active {
-  --lip: 1px;
-  transform: translateY(3px);
-  transition-duration: 0.06s;
-}
-.sleigh-main:focus-visible {
-  outline: 3px solid #fffaf0;
-  outline-offset: 8px;
-}
-.sleigh-tools button:focus-visible {
-  outline: 2px solid #ffd56b;
-  outline-offset: 4px;
-}
-
-/* On the empty snow so it never covers the sleigh. */
-.sleigh-start {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(12px, 4.4cqh, 44px);
-  transform: translateX(-50%);
+  inset: auto 0 var(--low);
   display: flex;
   align-items: center;
-  gap: clamp(16px, 2.6cqw, 34px);
+  justify-content: center;
+  gap: calc(var(--d) * 1.66);
+  pointer-events: none;
+  transition: opacity 0.5s ease-out;
 }
-/* fingers only, for the first few seconds of the first flight */
+.is-loading .sleigh-deck,
+.is-failed .sleigh-deck {
+  visibility: hidden; /* but still there to be measured */
+  opacity: 0;
+}
+.sleigh-cross {
+  position: relative;
+  z-index: 2; /* stays bright over the cards, the round buttons go dark */
+  flex: none;
+  width: calc(var(--d) * 2.83);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.sleigh-cross svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.sleigh-pad {
+  display: block;
+  flex: none;
+  width: calc(var(--d) * 3);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.is-playing .sleigh-pad {
+  touch-action: none;
+}
+.is-paused .sleigh-pad,
+.is-over .sleigh-pad {
+  pointer-events: none;
+}
+.sleigh-deck .is-side { fill: var(--side); }
+.sleigh-deck .is-ink { fill: var(--ink); }
+.sleigh-deck .is-top {
+  fill: var(--button);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), fill 0.14s ease-out;
+}
+.sleigh-cross .is-top { fill: var(--cross); }
+.sleigh-cross svg,
+.sleigh-pad,
+.sleigh-tools {
+  filter: drop-shadow(0 7px 6px var(--shade));
+}
+/* pressed: the face sinks into its side */
+.sleigh-pad .is-down .is-top {
+  fill: var(--lit);
+  transform: translateY(5px);
+}
+.sleigh-cross:active .is-top {
+  animation: none;
+  transform: translateY(8px);
+}
+/* an invisible thumb shows what to press */
+.is-demo .sleigh-cross .is-top,
+.is-paused .sleigh-cross .is-top,
+.is-over .sleigh-cross .is-top {
+  animation: sleighNudge 2.6s 1s ease-out infinite;
+}
+@keyframes sleighNudge {
+  0%, 14%, 100% { transform: none; }
+  6% { transform: translateY(7px); }
+}
+/* the keyboard's here: a cream edge that follows the shape */
+.sleigh-cross:focus-visible path:not(.is-ink) {
+  stroke: var(--ink);
+  stroke-width: 9;
+  paint-order: stroke;
+}
+
+/* sound and full screen, bottom right */
+.sleigh-tools {
+  position: absolute;
+  z-index: 2;
+  right: var(--edge);
+  bottom: var(--shelf);
+  display: flex;
+  gap: 10px;
+}
+.sleigh-tools button {
+  display: grid;
+  place-items: center;
+  width: var(--tool);
+  height: var(--tool);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--button);
+  box-shadow: 0 4px 0 var(--side);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1), background 0.14s ease-out;
+}
+.sleigh-tools button:active {
+  box-shadow: 0 1px 0 var(--side);
+  transform: translateY(3px);
+}
+.sleigh-tools button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+.sleigh-tools svg {
+  width: 48%;
+  fill: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sleigh-cross:hover .is-top { fill: #d51a37; }
+  .sleigh-pad [data-way]:hover .is-top { fill: #ea4156; }
+  .sleigh-pad .is-down:hover .is-top { fill: var(--lit); }
+  .sleigh-tools button:hover { background: #ea4156; }
+}
+
+/* fingers only, where there's no room for the round buttons */
 .sleigh-touch {
   display: none;
   position: absolute;
@@ -303,8 +385,8 @@ html.is-sleigh-full .winter {
   bottom: clamp(14px, 13cqh, 130px);
   padding: 0.6em 1.1em 0.65em;
   border-radius: 999px;
-  background: rgba(23, 21, 63, 0.82);
-  color: #fffaf0;
+  background: var(--side);
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
@@ -320,104 +402,89 @@ html.is-sleigh-full .winter {
   70% { transform: translateX(-50%); }
   90% { opacity: 1; }
 }
-/* key caps: a dished top sitting on a wider base */
-.sleigh-keys {
-  --key: clamp(28px, 3.05cqw, 42px);
-  display: grid;
-  grid-template-areas: '. up .' 'left down right';
-  grid-template-columns: repeat(3, var(--key));
-  grid-auto-rows: var(--key);
-  gap: 4px;
-}
-.sleigh-keys kbd {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border-radius: 21%;
-  background: linear-gradient(#f7ecd6, #d9c39b 62%, #b7986080), #b79860;
-  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #86693a, 0 7px 12px rgba(28, 8, 40, 0.38);
-  color: #1d5a3f;
-  font: 800 calc(var(--key) * 0.4) / 1 'Archivo', system-ui, sans-serif;
-}
-.sleigh-keys kbd::before {
-  content: '';
-  position: absolute;
-  inset: 5% 11% 21%;
-  border-radius: 22%;
-  background: radial-gradient(120% 90% at 50% 100%, #fffefa, #f7eedb);
-  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(110, 80, 30, 0.45);
-}
-.sleigh-keys kbd > * {
-  position: relative;
-  transform: translateY(-22%);
-}
-.sleigh-keys svg {
-  width: 52%;
-  fill: #c3142f;
-  stroke: #c3142f;
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  transform: translateY(-16%);
-}
-.sleigh-keys .is-up { grid-area: up; }
-.sleigh-keys .is-left { grid-area: left; }
-.sleigh-keys .is-down { grid-area: down; }
-.sleigh-keys .is-right { grid-area: right; }
-.sleigh-keys .is-left svg { transform: translateY(-16%) rotate(-90deg); }
-.sleigh-keys .is-down svg { transform: translateY(-16%) rotate(180deg); }
-.sleigh-keys .is-right svg { transform: translateY(-16%) rotate(90deg); }
 
-/* ---------- buttons, bottom right ---------- */
-.sleigh-tools {
-  position: absolute;
-  right: clamp(10px, 1.6cqw, 22px);
-  bottom: clamp(10px, 1.6cqw, 22px);
-  display: flex;
-  gap: 11px;
-}
-.sleigh-tools button {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: linear-gradient(#34347a, #1d1c52);
-  color: #fffaf0;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1.5px #d9ae5c, 0 3px 0 1.5px #17153f, 0 7px 14px rgba(16, 8, 40, 0.35);
-  transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, filter 0.16s ease-out;
-}
-.sleigh-tools button:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1.5px #d9ae5c, 0 1px 0 1.5px #17153f, 0 3px 8px rgba(16, 8, 40, 0.35);
-}
-@media (hover: hover) and (pointer: fine) {
-  .sleigh-main:hover:not(:active) { --lip: 8px; }
-  .sleigh-main:hover::after { transform: translateX(110%); transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
-  .sleigh-tools button:hover { filter: brightness(1.3); }
-}
-
-@container (max-width: 600px) {
-  .sleigh-start .sleigh-keys { display: none; }
-}
-@container (max-height: 320px) {
-  .sleigh-main { font-size: 16px; }
-}
+/* fingers: thumbs reach the corners more easily than the middle */
 @media (pointer: coarse) {
-  .sleigh-start .sleigh-keys { display: none; }
-  .sleigh-touch { display: block; }
-  .sleigh-tools button { width: 44px; height: 44px; }
+  .sleigh-lede span { display: none; }
+  .sleigh-frame { --tool: clamp(44px, 5.6cqh, 60px); }
+  .sleigh-deck {
+    left: var(--edge);
+    right: calc(var(--edge) + var(--tool) + 20px);
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sleigh-tools { flex-direction: column; }
 }
 @media (max-width: 720px) and (orientation: portrait) {
   .sleigh-section { padding-inline: 4vw; }
   .sleigh-heading { font-size: 17.4vw; }
-  .sleigh-frame:not(.is-full) { width: 100%; aspect-ratio: 4 / 5; }
-  .sleigh-start { bottom: 70px; }
+  .sleigh-frame:not(.is-full) {
+    width: 100%;
+    max-height: calc(100svh - 84px);
+    aspect-ratio: 2 / 3;
+  }
+  .sleigh-frame {
+    --d: clamp(38px, 13.2cqw, 72px);
+    --low: calc(var(--shelf) + var(--tool) + 16px);
+  }
+  .sleigh-deck {
+    left: 4.4cqw;
+    right: 4.4cqw;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  /* centred under the round buttons */
+  .sleigh-tools {
+    flex-direction: row;
+    right: calc(4.4cqw + var(--d) * 1.5);
+    transform: translateX(50%);
+  }
+}
+/* a tiny box: only the cross, in the corner, and you steer by dragging */
+@container (max-height: 290px) {
+  .sleigh-deck {
+    --d: 28px;
+    left: 12px;
+    right: auto;
+    bottom: 10px;
+  }
+  .sleigh-pad { display: none; }
+  .sleigh-card { padding-bottom: 20px; }
+}
+@media (pointer: coarse) {
+  @container (max-height: 290px) {
+    .sleigh-touch { display: block; }
+  }
+}
+/* a phone on its side: the box takes the height, and the controls move out to
+   both sides of it like on a handheld */
+@media (max-height: 500px) and (min-aspect-ratio: 3/2) {
+  .sleigh-frame:not(.is-full) {
+    --d: clamp(38px, 5.4vw, 60px);
+    --wing: calc(var(--d) * 3 + 28px);
+    --shade: transparent;
+    width: min(100vw - var(--wing) * 2, (100svh - 40px) * 16 / 9);
+  }
+  .sleigh-frame:not(.is-full) .sleigh-deck {
+    --d: inherit;
+    inset: 0 calc(var(--wing) * -1) calc(var(--tool) + 8px);
+    justify-content: space-between;
+    padding: 0 14px 0 calc(14px + var(--d) * 0.085);
+  }
+  .sleigh-frame:not(.is-full) .sleigh-pad { display: block; }
+  .sleigh-frame:is(.is-paused, .is-over):not(.is-full) .sleigh-pad { opacity: 0.45; }
+  .sleigh-frame:not(.is-full) .sleigh-tools {
+    flex-direction: row;
+    right: calc(var(--wing) / -2);
+    bottom: 4px;
+    transform: translateX(50%);
+  }
+  .sleigh-frame:not(.is-full) .sleigh-touch { display: none; }
+  .sleigh-frame:not(.is-full) .sleigh-card { padding-bottom: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sleigh-card { animation-duration: 0.01s; }
   .sleigh-heart { transition: none; }
   .is-lit .sleigh-word i { animation: none; opacity: 0.8; }
+  .sleigh-deck .is-top { animation: none !important; }
 }

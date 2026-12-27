@@ -185,6 +185,7 @@ export function createTitle(root, { reduced }) {
   }
 
   function resize() {
+    if (!root.clientWidth) return; // hidden, nothing to draw
     const em = parseFloat(getComputedStyle(root).fontSize);
     const dpr = 2; // it's a still, so ordinary screens get the smoother edges too
     for (const { canvas, camera, total, glows, lights } of words) {

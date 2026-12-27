@@ -162,12 +162,12 @@ npm --version
 
 *   **[humanOS](https://human-os-two.vercel.app/)** — *[GitHub](https://github.com/gargibhardwaj24/humanOS)*
     An AI personal OS managing focus, habits, and self-growth indices.
-*   **[Procrastinator](https://procrastinator-zeta.vercel.app/)** — *[GitHub](https://github.com/gargibhardwaj24/Procrastinator)*
-    A productivity platform designed to combat procrastination.
-*   **[NanoFactz](https://nanofacts.vercel.app/)** — *[GitHub](https://github.com/gargibhardwaj24/NanoFactz)*
-    A micro-learning app delivering bite-sized facts.
-*   **HushMeet**
-    AI-driven communication converting visual mouth shapes to speech/text outputs.
+*   **[PowerMesh](https://powermesh-gargi-demo.onrender.com/)** — *[GitHub](https://github.com/kavya-jain14/POWERMESH)*
+    A compute-sharing network that lends spare hardware without handing over the machine.
+*   **[Sage](https://sage-calendar.vercel.app/)** — *[GitHub](https://github.com/gargibhardwaj24/Sage)*
+    An AI calendar that plans your week around proven productivity methods.
+*   **Nodex** — *Coming soon*
+    A computer science library that teaches every concept in seven ways.
 
 ---
 
