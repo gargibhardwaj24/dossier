@@ -4,6 +4,9 @@
 export const WINTER = {
   enabled: true,
 
+  // The Santa sleigh game after the projects. Off for now; true brings it back.
+  game: false,
+
   // Flakes per million px² of viewport, and the hard cap.
   flakeDensity: 170,
   flakeMax: 360,
