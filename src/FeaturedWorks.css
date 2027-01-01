@@ -114,24 +114,6 @@
   object-fit: contain;
 }
 
-/* Second screenshot — holds, fades in over the first, holds, fades back.
-   Only runs while the slide is on screen. */
-.proj-slide .proj-photo2 {
-  opacity: 0;
-  animation: projCrossfade 12s ease-in-out infinite paused;
-}
-.proj-slide.is-in .proj-photo2 {
-  animation-play-state: running;
-}
-@keyframes projCrossfade {
-  0%, 42%  { opacity: 0; }
-  50%, 92% { opacity: 1; }
-  100%     { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .proj-slide .proj-photo2 { animation: none; }
-}
-
 /* Darken the media on hover so the rising text reads clearly — a flat veil
    plus a stronger gradient scrim at the bottom for the text. */
 .proj-slide::before,

@@ -20,6 +20,7 @@ const store = {
     }
   },
 };
+const SHOWN = WINTER.enabled && WINTER.game;
 const number = (n) => n.toLocaleString('en-US');
 
 const Present = () => (
@@ -52,7 +53,7 @@ export default function SleighRun() {
 
   // fetched as the section comes near, not with the rest of the page
   useEffect(() => {
-    if (!WINTER.enabled) return;
+    if (!SHOWN) return;
     let gone = false;
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
@@ -168,7 +169,7 @@ export default function SleighRun() {
     return () => window.removeEventListener('keydown', onKey);
   }, [live, toggleFull]); // not `phase`: Esc also pauses, and would take this away before its turn
 
-  if (!WINTER.enabled) return null;
+  if (!SHOWN) return null;
   const [word, action] = { playing: ['PAUSE', 'Pause'], paused: ['PLAY', 'Keep going'], over: ['AGAIN', 'Play again'] }[phase] || ['PLAY', 'Play'];
   const press = () => {
     if (phase === 'playing') game.current?.pause();

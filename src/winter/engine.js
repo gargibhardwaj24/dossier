@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LEDGES, OVERLAYS, WINTER } from './config';
 import Ledge from './Ledge';
 import SnowCap from './caps';
+import { snow } from './ground';
 import { Clumps, Powder, Snowfall } from './particles';
 import Snowballs from './Snowballs';
 import { profileAlpha, profileBox, profileStretched, profileSvgText, profileText } from './profile';
@@ -163,6 +164,27 @@ export function createWinter({ host, hintEl, reduced }) {
     return snow;
   }
 
+  /** A boot comes down: the snow under it packs, some of it sprays up. */
+  snow.press = (L, x, radius, squash, spray) => {
+    const c = L.column(x);
+    if (c < 0) return;
+    const k = Math.max(2, Math.round((radius * 1.5) / (L.dx * L.sx)));
+    // packed snow only gives so far: never below half of what lies around it
+    const around = Math.min(...[c - k - 2, c + k + 2].map((i) => (L.solid(i) ? L.h[i] : Infinity)));
+    const floor = around === Infinity ? 0 : around * 0.5;
+    for (let j = -k; j <= k; j++) {
+      if (!L.solid(c + j) || L.h[c + j] <= floor) continue;
+      const dent = squash * 0.5 * (1 + Math.cos((Math.PI * j) / (k + 1)));
+      L.h[c + j] = Math.max(floor, L.h[c + j] * (1 - dent));
+    }
+    if (!spray || reduced) return;
+    env.powder.puff(x, L.snowY(c), Math.round(2 + spray * 9), 40 + spray * 130, 0.5);
+    for (let i = Math.round(spray * 5); i > 0; i--) {
+      const side = i % 2 ? 1 : -1;
+      env.clumps.throwUp(x + side * radius, L.snowY(c) - 2, 1.4 + Math.random() * 1.8, side * (40 + Math.random() * 150) * spray, -90 - Math.random() * 190 * spray);
+    }
+  };
+
   // Words that swap in place (PRESENCE → DESIGN …) knock off most of their snow.
   function watchDynamic() {
     for (const spec of LEDGES) {
@@ -243,7 +265,9 @@ export function createWinter({ host, hintEl, reduced }) {
     const lowest = L.top + (L.restH || 900) * L.sy;
     const wide = L.left + (L.x0 + L.n * L.dx) * L.sx;
     const near = L.top - 60 < env.h && lowest > -60 && wide > 0 && L.left + L.x0 * L.sx < env.w && L.sy > 0.02;
-    L.alpha = near ? opacityOf(chain) * fade : 0;
+    // the footer name waits behind the page until its section scrolls up to it
+    const behind = spec.stretched && footer && rectOf(footer).top > L.top;
+    L.alpha = near && !behind ? opacityOf(chain) * fade : 0;
     L.visible = L.alpha > 0.01;
   }
 
@@ -289,6 +313,7 @@ export function createWinter({ host, hintEl, reduced }) {
     return (env.h - r.top) / r.height;
   }
   function blastSnow(x, y, radius, power) {
+    snow.onBlast?.(x, y, radius, power);
     for (const L of env.ledges) {
       const step = L.dx * L.sx;
       const every = Math.max(1, Math.round(30 / step));
@@ -396,6 +421,7 @@ export function createWinter({ host, hintEl, reduced }) {
       }
       L.shape();
     }
+    snow.ledges = env.ledges;
     coverWithRoleVideo();
 
     if (!reduced) {
@@ -484,6 +510,8 @@ export function createWinter({ host, hintEl, reduced }) {
   const api = {
     dispose() {
       disposed = true;
+      snow.ledges = [];
+      snow.press = null;
       cancelAnimationFrame(raf);
       clearTimeout(settle);
       window.removeEventListener('pointermove', move);
