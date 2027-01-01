@@ -1,0 +1,23 @@
+/* Above the nav (50) and the snow (55): the boots are cut off at the snow line when
+   it is drawn, so they sink in. Well below the menu and pop-ups. */
+.mini {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 56;
+  max-width: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+  will-change: transform;
+  opacity: 0;
+  visibility: hidden;
+}
+.mini.is-on {
+  opacity: 1;
+  visibility: visible;
+}
+.is-sleigh-playing .mini { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mini { transition: opacity 0.35s ease, visibility 0.35s; }
+}

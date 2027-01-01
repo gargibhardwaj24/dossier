@@ -2,7 +2,6 @@ import { forwardRef, useEffect, useRef, useState } from 'react';
 import VariableFontText from './VariableFontText';
 import cursorVid from './assets/creative.mp4';
 import nodexLibrary from './assets/nodexLibrary.webp';
-import nodexRoad from './assets/nodexRoad.webp';
 import powermesh from './assets/powermesh.webp';
 import sage from './assets/sage.webp';
 import './FeaturedWorks.css';
@@ -13,7 +12,7 @@ const prefersReducedMotion =
 
 // Placeholder images via picsum.photos (swap these out for real project shots).
 // `span` controls layout: 'big' = full-width slide, 'half' = sits in a 2-up row.
-// `photo2` slowly crossfades over `photo`; `position` is the crop anchor.
+// `position` is the crop anchor.
 // `status` shows in place of links for work that isn't live yet.
 const PROJECTS = [
   {
@@ -49,7 +48,6 @@ const PROJECTS = [
     seed: 'nodex',
     span: 'big',
     photo: nodexLibrary,
-    photo2: nodexRoad,
     position: '28% top',
     name: 'Nodex',
     description: 'Nodex is a friendly computer science library that teaches every concept in seven ways: read it, play it, quiz it, flip it, practise it, see it move, and explore further.',
@@ -58,7 +56,7 @@ const PROJECTS = [
   { seed: 'ember', span: 'big' },
 ];
 
-function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, photo2, position, fit, name, description, link, repo, status, onExpand }) {
+function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, position, fit, name, description, link, repo, status, onExpand }) {
   // Bigger source for full-width slides, narrower for the 2-up row.
   const src =
     span === 'big'
@@ -117,25 +115,13 @@ function Slide({ seed, span, side = 'left', video, stillOffset = 0.5, photo, pho
           onClick={openVideo}
         />
       ) : (
-        <>
-          <img
-            src={photo || src}
-            alt={name || seed}
-            loading="lazy"
-            draggable="false"
-            style={{ objectPosition: position }}
-          />
-          {photo2 && (
-            <img
-              src={photo2}
-              alt=""
-              loading="lazy"
-              draggable="false"
-              className="proj-photo2"
-              style={{ objectPosition: position }}
-            />
-          )}
-        </>
+        <img
+          src={photo || src}
+          alt={name || seed}
+          loading="lazy"
+          draggable="false"
+          style={{ objectPosition: position }}
+        />
       )}
 
       <div className="proj-info">

@@ -14,6 +14,7 @@ import Contact from './Contact';
 import Footer from './Footer';
 import IntroLoader from './IntroLoader';
 import Winter from './winter/Winter';
+import Mini from './mini/Mini';
 import SleighRun from './sleigh/SleighRun';
 import './IntroLoader.css';
 
@@ -109,6 +110,7 @@ export default function App() {
         <FeaturedWorks />
         <SleighRun />
         <Contact />
+        <Mini active={!showIntro} />
         <Winter active={!showIntro} />
       </main>
       {/* Footer lives OUTSIDE .site-main on purpose: .site-main carries the
