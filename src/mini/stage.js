@@ -14,7 +14,7 @@ const NARROW = 9; // stretches shorter than this are too small to land on
 
 /** Learns how much of the scroll a thing goes along with. */
 function followed(s, was, scrolled) {
-  if (Math.abs(scrolled) > 1) s.follow += (Math.max(0, Math.min(1.5, (was - s.fy) / scrolled)) - s.follow) * 0.4;
+  if (Math.abs(scrolled) > 1) s.follow += (Math.max(0, Math.min(3, (was - s.fy) / scrolled)) - s.follow) * 0.4;
 }
 
 class Surface {
@@ -33,6 +33,8 @@ class Surface {
     this.alpha = 0;
     this.rising = false; // fading in right now, or about to
     this.late = 0; // seconds since it should have begun to
+    this.seenAt = null; // how far the page had been scrolled when it was last looked at
+    this.young = 0; // seconds in which a new word still counts as the old one
     this.follow = 1; // 1: scrolls with the page, 0: stays put on the screen
     this.dip = this.dipV = this.shown = 0;
     this.ledge = null;
@@ -44,6 +46,7 @@ class Surface {
       for (let j = Math.max(0, i - k); j <= Math.min(this.n - 1, i + k); j++) this.step[i] = Math.min(this.step[i], this.base[j]);
     }
     this.high = Math.min(...this.step);
+    this.low = this.step.reduce((low, y) => (y === Infinity ? low : Math.max(low, y)), 0);
     this.flats = [];
     for (let a = 0; a < this.n; ) {
       let b = a;
@@ -90,6 +93,11 @@ class Surface {
     if (i < 0 || i >= this.n || this.step[i] === Infinity) return Infinity;
     const deep = this.snowAt(x);
     return this.top + this.step[i] * this.sy - deep + Math.min(deep * 0.5, 7);
+  }
+
+  /** The lowest spot on it. */
+  get foot() {
+    return this.top + this.low * this.sy;
   }
 
   pads() {
@@ -154,6 +162,9 @@ class Row {
   get fy() {
     return this.held.fy;
   }
+  get foot() {
+    return Math.max(...this.parts.map((p) => p.foot));
+  }
   /** Measure from the letter under x; true if that is another one than before. */
   settle(x) {
     const p = this.partAt(x);
@@ -181,6 +192,10 @@ class Planet {
     this.el = el;
     this.follow = 0;
     this.alpha = this.r = 0;
+  }
+  /** Below that there is no getting on top of it any more. */
+  get foot() {
+    return this.view.h - this.r * 0.7;
   }
   track(view, scrolled) {
     this.r = parseFloat(/circle\(([\d.]+)px/.exec(this.el.style.clipPath)?.[1]) || 0;
@@ -210,6 +225,9 @@ class Floor extends Planet {
   constructor() {
     super({ floor: true }, null);
     this.alpha = 1;
+  }
+  get foot() {
+    return this.fy;
   }
   track(view) {
     this.fx = 0;
@@ -244,6 +262,7 @@ export default class Stage {
     this.solid = []; // measured outlines
     this.list = []; // what can be chosen as a place to go
     this.tick = 0;
+    this.run = 0; // how far the page has been scrolled, all in all
   }
 
   /** Measures everything afresh (first run, resize, fonts arriving). */
@@ -319,6 +338,7 @@ export default class Stage {
     this.rects.clear();
     this.alphas.clear();
     this.tick++;
+    this.run += scrolled;
     this.swapWords();
     this.zooming = false;
     for (let i = 0; i < this.solid.length; i++) {
@@ -329,8 +349,11 @@ export default class Stage {
       const far = was < -h * 2 || was > h * 3;
       if (far && Math.abs(scrolled) < h * 0.5 && (this.tick + i) % 10) continue;
       this.place(s);
-      followed(s, was, scrolled);
-      s.drift += ((s.fx - wasX) / dt - s.drift) * 0.5;
+      if (s.seenAt !== null) {
+        followed(s, was, this.run - s.seenAt);
+        s.drift += ((s.fx - wasX) / dt - s.drift) * 0.5;
+      }
+      s.seenAt = this.run;
       const seen = s.fy > -h * 0.6 && s.fy < h * 1.8;
       if (seen) s.findSnow();
       if (!seen && !s.zoomed) s.alpha = 0;
@@ -347,6 +370,10 @@ export default class Stage {
       const { shows } = s.spec;
       s.late = shows && s.alpha < 0.3 && s.fy > 0 && s.fy < shows * h ? s.late + dt : 0;
       if (s.late > 0 && s.late < 0.8) s.rising = true;
+      if (s.young > 0) {
+        s.young -= dt;
+        s.rising = true;
+      }
     }
     this.planet?.track(view, scrolled);
     this.floor.track(view);
@@ -408,6 +435,7 @@ export default class Stage {
       gone.next = s; // whoever stands on the old word can carry on
       s.follow = gone.follow;
       s.alpha = gone.alpha;
+      if (gone.alpha > 0.3) s.young = 0.6; // it fades in again, in the same place
       this.list[old] = s;
     }
   }

@@ -5,12 +5,16 @@ import { inSteps } from './time';
 
 const RUN = 245; // px/s
 const HIGH = 780; // the highest it can jump, px
+// While it is steered by hand (player.js):
+export const STEP = 45; // px it takes in its stride; anything higher is a wall
+const TOES = 12; // px: one foot on the edge is enough to stand
+const PIT = 190; // px: between the big letters at the end, deeper than that is a hole
 const { abs, max, min, sign, sqrt } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // Open air: a frame of reference that is simply the window.
-const AIR = { spec: { sel: 'air' }, fx: 0, fy: 0, follow: 0, alpha: 1, yAt: () => Infinity, pads: () => [], partAt: () => AIR };
+const AIR = { spec: { sel: 'air' }, air: true, fx: 0, fy: 0, follow: 0, alpha: 1, yAt: () => Infinity, pads: () => [], partAt: () => AIR };
 
 export function createBrain(me, w, painter) {
   const { stage, pointer } = w;
@@ -35,14 +39,23 @@ export function createBrain(me, w, painter) {
   };
   const spot = (plan) => plan.part.fx + plan.x;
   /** The safest spot closest to x on that surface. */
-  function closest(surf, x) {
+  function closest(surf, x, fits = null) {
     let best = null;
     for (const p of surf.pads()) {
-      const at = safe(surf, p);
+      const at = (!fits || fits(p)) && safe(surf, p);
       const q = at && clamp(x, at.a, at.b);
       if (at && (!best || abs(q - x) < abs(best.q - x))) best = { q, left: q - at.a, right: at.b - q };
     }
     return best ? mark(surf, best.q, best) : mark(surf, x);
+  }
+  /** How high the ground is for somebody who is steered, on or next to x. */
+  function footing(surf, x) {
+    const at = (q) => {
+      const y = surf.yAt(q);
+      return surf.spec.within && y - surf.fy > PIT * w.u ? Infinity : y;
+    };
+    const y = at(x);
+    return y < Infinity ? y : min(at(x - TOES * w.u), at(x + TOES * w.u));
   }
   const snowAt = (surf, x) => surf.partAt(x).snowAt?.(x) ?? 0;
   /** How well boots hold there: snow is slippery. */
@@ -77,7 +90,7 @@ export function createBrain(me, w, painter) {
   // ---------- frames of reference ----------
   /** Carry on from the same place on screen, but measured from another surface. */
   function attach(surf) {
-    if (me.surf && me.surf !== surf && me.surf !== AIR) me.before = me.surf;
+    if (me.surf && me.surf !== surf && !me.surf.air) me.before = me.surf;
     me.surf = surf;
     me.felt = Infinity;
     w.body.place(me.x - surf.fx, me.y - surf.fy);
@@ -105,8 +118,8 @@ export function createBrain(me, w, painter) {
   function ground(lx) {
     const s = me.surf;
     const x = s.fx + lx;
-    const y = s.yAt(x);
-    if (y === Infinity || (s.spec.shows && s.alpha < 0.08 && !s.rising)) {
+    const y = me.steered ? footing(s, x) : s.yAt(x);
+    if (y === Infinity || (s.spec.shows && !me.steered && s.alpha < 0.08 && !s.rising)) {
       me.felt = Infinity;
       return null;
     }
@@ -114,7 +127,13 @@ export function createBrain(me, w, painter) {
     const b = s.yAt(x + 4);
     // small steps are climbed, not bumped into
     const at = y - s.fy;
-    me.felt = w.body.grounded && at < me.felt ? max(at, me.felt - 1.6 * w.u) : at;
+    const feet = w.body.y;
+    const wall = me.steered && at < feet - STEP * w.u;
+    const climbs = at < me.felt && me.felt < Infinity && (me.steered || w.body.grounded);
+    // (never faster than the feet can follow: the ground would pass them by)
+    const rises = me.steered ? min(me.felt - 3.4 * w.u, feet) : me.felt - 1.6 * w.u;
+    if (!wall) me.felt = climbs ? max(at, rises, feet - 5) : at;
+    if (me.felt === Infinity) return null;
     const slope = abs(b - a) < 7 ? clamp((b - a) / 8, -0.9, 0.9) : 0;
     return { y: me.felt, slope, grip: hold(x, slope) };
   }
@@ -381,7 +400,7 @@ export function createBrain(me, w, painter) {
     me.y = y === Infinity ? view.h - 3 : y;
     attach(s);
     body.launch(RUN * u, 0);
-    me.goal = view.w * (view.w < 640 ? 0.24 : 0.2) - s.fx;
+    me.goal = aside(view.w * (view.w < 640 ? 0.24 : 0.2), me.y) - s.fx;
     me.dir = 1;
     me.after = 'wave';
     go('ground');
@@ -516,10 +535,24 @@ export function createBrain(me, w, painter) {
     me.next = next;
   }
 
+  /** There, or beside the switch if that would be right in front of it. */
+  function aside(x, y) {
+    const { sign, u } = w;
+    const room = 44 * u;
+    const hides = sign && y > sign.top && y - tall() < sign.top + 48 && x > sign.left - room && x < sign.right + room;
+    return hides ? sign.right + room + 14 * u : x;
+  }
+
   /** Something to do while nobody scrolls. */
   function amuse() {
     const { body, u, time } = w;
     const calm = abs(body.vx) < 30;
+    const free = aside(me.x, me.y);
+    if (calm && free !== me.x && me.surf.yAt(free) !== Infinity) {
+      me.act = 'stand';
+      me.goal = free - me.surf.fx;
+      return;
+    }
     if (me.after && calm) {
       me.act = me.after;
       me.after = null;
@@ -551,7 +584,7 @@ export function createBrain(me, w, painter) {
       const pads = s.pads().filter((p) => p.b > 40 && p.a < view.w - 40);
       if (pads.length) {
         const at = safe(s, pads[Math.floor(Math.random() * pads.length)]);
-        const x = at ? rand(at.a, at.b) : me.x;
+        const x = at ? aside(rand(at.a, at.b), me.y) : me.x;
         if (abs(x - me.x) > 50 * u) {
           me.act = 'stand';
           me.goal = x - s.fx;
@@ -672,12 +705,14 @@ export function createBrain(me, w, painter) {
   }
 
   return {
-    ground, enter, whisk,
+    enter, whisk,
+    // for whoever steers it by hand (player.js)
+    attach, closest, footing, snowAt, forget, leap, drop,
 
     /** Everything was measured again: find the same things in the new list. */
     refresh() {
       const find = (old) => stage.list.find((s) => s.spec === old.spec && s.el === old.el && s.line === old.line) ?? stage.floor;
-      if (me.surf === AIR) return;
+      if (me.surf.air) return;
       attach(find(me.surf));
       if (me.plan) me.plan = mark(me.surf, me.x);
       me.before = null;
@@ -774,6 +809,7 @@ export function createBrain(me, w, painter) {
       const wall = 16 * u;
       if (greeted > 0 && (me.x < wall || me.x > view.w - wall)) body.ax += (me.x < wall ? 1 : -1) * 3200 * u;
       const jumping = me.state === 'leap' || me.state === 'fall';
+      if (jumping) body.ay = (me.weight - 1) * GRAVITY * u;
       body.brace = me.carry === null && (jumping || (me.goal === null && !body.grounded));
       body.step(dt, ground);
       me.x = s.fx + body.x;

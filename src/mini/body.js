@@ -31,6 +31,7 @@ export default class Body {
     this.want = 0; // speed the legs are trying for, px/s
     this.muscle = 1700; // how hard they push, px/s²
     this.ax = this.ay = 0; // outside pushes, px/s²
+    this.glide = 900; // the speed from which the air holds it back, px/s
     this.impact = 0; // hardest landing since last asked, px/s
     this.air = 0; // seconds since the feet last touched something
     this.brace = false; // means to stop where it lands
@@ -69,6 +70,11 @@ export default class Body {
     this.air = 1;
   }
 
+  /** Runs into something: no further that way. */
+  halt() {
+    this.ball.velocity.x = 0;
+  }
+
   /** `ground(x)` → { y, slope, grip } under the feet, or null. */
   step(dt, ground) {
     const { ball, block, world, k } = this;
@@ -98,7 +104,7 @@ export default class Body {
         if (Math.abs(need) < Math.abs(push)) push = need + Math.sign(this.want) * grip * this.g * k * 0.98;
       }
       // air resistance only shows in long falls
-      const fast = Math.max(0, this.vy - 900 * (k / PX));
+      const fast = Math.max(0, this.vy - this.glide * (k / PX));
       ball.force.x += (push + this.ax) / k;
       ball.force.y += -(this.ay - fast * 5) / k;
       world.step(h);
