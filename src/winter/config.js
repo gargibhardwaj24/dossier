@@ -46,4 +46,4 @@ export const LEDGES = [
 ];
 
 // Clicks and hovers on these sit above the snow and must never be hijacked.
-export const OVERLAYS = '.menu-overlay, .hero-modal, .fw-modal, .hero-scroll-cue, .sleigh-frame';
+export const OVERLAYS = '.menu-overlay, .hero-modal, .fw-modal, .hero-scroll-cue, .sleigh-frame, .game';

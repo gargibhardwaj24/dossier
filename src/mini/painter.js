@@ -1,7 +1,7 @@
 // Draws the figure: picks the pose for what the body is doing, lets hair, scarf and
 // bobble hang from it, and puts the few pixels on a small canvas that follows along.
 import Raster from './raster';
-import Strand from './strands';
+import { hairdo } from './strands';
 import { FRAME, anchors, drawFigure } from './figure';
 import * as P from './poses';
 import { snow } from '../winter/ground';
@@ -10,6 +10,8 @@ import { snow } from '../winter/ground';
 const BUSY = 1 / 24;
 const CALM = 1 / 12;
 const RUN = 245;
+const RED = 0xff5a3dff; // (backwards: alpha, blue, green, red)
+const CYAN = 0xfffff127;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -21,13 +23,7 @@ export function createPainter(canvas, me, w) {
   const image = ctx.createImageData(FRAME.w, FRAME.h);
   const pixels = new Uint32Array(image.data.buffer);
 
-  const strands = {
-    back: new Strand([[-1.6, 4], [-0.6, 4], [0.4, 4], [-0.2, 4], [0.4, 3]], { keep: 0.05 }),
-    side: new Strand([[-0.7, 3.5], [0.5, 3.5], [0.5, 3], [-0.5, 3]], { keep: 0.07, solid: true }),
-    far: new Strand([[0.7, 3.5], [-0.5, 3.5], [-0.5, 3], [0.5, 3]], { keep: 0.07, solid: true }),
-    tail: new Strand([[-0.8, 3], [-0.3, 3], [0, 3], [0.2, 3]], { keep: 0.02, solid: true }),
-    bob: new Strand([[0, -3]], { keep: 0.35, heavy: 0.3 }),
-  };
+  const strands = hairdo();
   const names = Object.keys(strands);
   const hang = Object.fromEntries(names.map((k) => [k, Array.from({ length: strands[k].n }, () => ({ x: 0, y: 0 }))]));
   const dust = []; // specks of snow and breath, in art px on the screen
@@ -41,6 +37,24 @@ export function createPainter(canvas, me, w) {
   let fallen = 0;
   let blink = 2;
   let breath = 1.5;
+  let loose = 0; // 1: all its pixels are in the wrong place, 0: nothing wrong
+  let looseFor = 1;
+
+  /** Rows of it slip sideways or are missing, with a red and a cyan shadow. */
+  function jumble(amount) {
+    const { w: wide, h } = FRAME;
+    const was = pixels.slice();
+    let by = 0;
+    for (let y = 0; y < h; y++) {
+      if (y % 2 === 0 || Math.random() < 0.3) by = Math.round((Math.random() - 0.5) * 44 * amount ** 1.4);
+      const gone = Math.random() < amount * 0.55;
+      const off = Math.round(1 + amount * 5);
+      for (let x = 0; x < wide; x++) {
+        const at = (dx) => (x - dx >= 0 && x - dx < wide ? was[y * wide + x - dx] : 0);
+        pixels[y * wide + x] = gone ? 0 : at(by) || (at(by - off) && RED) || (at(by + off) && CYAN);
+      }
+    }
+  }
 
   function posture(dt) {
     const { body, u, time, speed } = w;
@@ -104,6 +118,11 @@ export function createPainter(canvas, me, w) {
     show(on) {
       canvas.classList.toggle('is-on', on);
     },
+    /** Comes together out of a mess of pixels: somebody has just got another life. */
+    scramble(secs) {
+      loose = looseFor = secs;
+      since = 1;
+    },
     resize() {
       canvas.style.width = `${FRAME.w * w.px}px`;
       canvas.style.height = `${FRAME.h * w.px}px`;
@@ -144,7 +163,7 @@ export function createPainter(canvas, me, w) {
 
       since += dt;
       const idle = me.state === 'ground' && Math.abs(w.body.vx) < 20 && me.legs < 0.06 && me.act !== 'wave' && me.act !== 'chilly';
-      const rate = idle && glide > glideFor ? CALM : BUSY;
+      const rate = idle && glide > glideFor && loose <= 0 ? CALM : BUSY;
       if (since >= rate) {
         pose = posture(since);
         since %= rate;
@@ -171,6 +190,7 @@ export function createPainter(canvas, me, w) {
           for (let i = 0; i < d.size; i++) for (let j = 0; j < d.size; j++) raster[d.breath ? 'under' : 'dot'](x + i, y + j, air, tone);
         }
         raster.paint(pixels, w.look.palette, me.dir < 0);
+        if (loose > 0) jumble(loose / looseFor);
         ctx.putImageData(image, 0, 0);
       }
 
@@ -187,6 +207,8 @@ export function createPainter(canvas, me, w) {
         breath = rand(2.6, 4.2);
         exhale(A);
       }
+
+      loose -= dt;
 
       const dpr = window.devicePixelRatio || 1;
       const X = Math.round((me.x - FRAME.ox * px) * dpr) / dpr;

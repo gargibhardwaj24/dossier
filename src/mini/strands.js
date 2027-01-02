@@ -3,6 +3,16 @@ import { inSteps } from './time';
 // Hair, scarf ends and the bobble on the hat: chains of points that carry their
 // own momentum, are pulled by gravity and dragged by the air they move through.
 // Everything here is in art pixels, in the page's frame of reference.
+
+/** Everything that hangs from the figure; the names are those of its anchors. */
+export const hairdo = () => ({
+  back: new Strand([[-1.6, 4], [-0.6, 4], [0.4, 4], [-0.2, 4], [0.4, 3]], { keep: 0.05 }),
+  side: new Strand([[-0.7, 3.5], [0.5, 3.5], [0.5, 3], [-0.5, 3]], { keep: 0.07, solid: true }),
+  far: new Strand([[0.7, 3.5], [-0.5, 3.5], [-0.5, 3], [0.5, 3]], { keep: 0.07, solid: true }),
+  tail: new Strand([[-0.8, 3], [-0.3, 3], [0, 3], [0.2, 3]], { keep: 0.02, solid: true }),
+  bob: new Strand([[0, -3]], { keep: 0.35, heavy: 0.3 }),
+});
+
 export default class Strand {
   /**
    * @param links rest offsets from one point to the next, e.g. [[-1, 3], …]
